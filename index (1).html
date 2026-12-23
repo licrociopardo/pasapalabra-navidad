@@ -1,0 +1,357 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pasapalabra de Navidad</title>
+<meta name="claude:search" content="Juego de Pasapalabra navideño para jugar en familia. Cinco participantes tienen cada uno su rosco de la A a la Z con adivinanzas fáciles y graciosas, y un reloj propio que corre solo en su turno. Quien conduce marca acierto, fallo o pasapalabra y al final aparece el podio con el ganador. Rosco circular de letras sobre fondo verde pino con rojo y dorado.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lilita+One&family=Nunito:wght@500;700;800&display=swap">
+<style>
+/* Plan: noche de Navidad, un solo tema. Rosco al centro, jugadores arriba, botones grandes abajo. */
+:root{
+  color-scheme:dark;
+  --pine:#0e2a22; --panel:#17392f; --line:#2c5a4b;
+  --cream:#f7f0e1; --muted:#b9cdbf;
+  --red:#d8343a; --gold:#f4c550; --ok:#35b877; --blue:#255a8c;
+  --display:"Lilita One","Trebuchet MS",sans-serif;
+  --body:"Nunito","Segoe UI",system-ui,sans-serif;
+}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{background:var(--pine);color:var(--cream);font-family:var(--body);font-weight:500;line-height:1.4}
+button{font:inherit;color:inherit;cursor:pointer;border:0}
+button:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+button:disabled{opacity:.4;cursor:default}
+.wrap{max-width:720px;margin:0 auto;padding:16px 16px 40px;display:flex;flex-direction:column;gap:16px}
+[hidden]{display:none!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<style>
+header{display:flex;align-items:baseline;justify-content:space-between;gap:12px;flex-wrap:wrap}
+h1{font-family:var(--display);font-weight:400;font-size:clamp(26px,6vw,38px);margin:0;letter-spacing:.5px}
+h1 span{color:var(--gold)}
+.sub{color:var(--muted);font-size:15px}
+</style>
+<header>
+  <h1>Pasapalabra <span>de Navidad</span></h1>
+  <div class="sub">Ani · Magu · Ro · Tati · Abu</div>
+</header>
+
+<style>
+.players{display:grid;grid-template-columns:repeat(5,1fr);gap:8px}
+.chip{background:var(--panel);border:2px solid var(--line);border-radius:12px;padding:8px 4px;text-align:center;min-width:0}
+.chip.cur{border-color:var(--gold);background:#1f4a3c}
+.chip.done{opacity:.55}
+.chip .n{font-weight:800;font-size:15px;overflow-wrap:anywhere}
+.chip .t{font-family:var(--display);font-size:clamp(18px,5vw,26px);font-variant-numeric:tabular-nums;line-height:1.1}
+.chip.cur .t{color:var(--gold)}
+.chip .s{font-size:13px;color:var(--muted);font-variant-numeric:tabular-nums}
+.chip .s b{color:var(--ok)} .chip .s i{color:#ff8d8f;font-style:normal;font-weight:700}
+</style>
+<section class="players" id="players" aria-label="Participantes"></section>
+
+<style>
+.card{background:var(--panel);border:2px solid var(--line);border-radius:16px;padding:20px;display:flex;flex-direction:column;gap:14px}
+.card h2{font-family:var(--display);font-weight:400;font-size:24px;margin:0}
+.card p{margin:0;max-width:60ch}
+.card ul{margin:0;padding-left:20px;display:flex;flex-direction:column;gap:6px;max-width:60ch}
+.row{display:flex;gap:8px;flex-wrap:wrap}
+.opt{background:var(--pine);border:2px solid var(--line);border-radius:999px;padding:10px 18px;font-weight:800}
+.opt[aria-pressed="true"]{background:var(--gold);border-color:var(--gold);color:#2a2104}
+.big{background:var(--red);border-radius:14px;padding:14px 22px;font-family:var(--display);font-size:22px;letter-spacing:.5px;box-shadow:0 4px 0 #8f1d22}
+.big:active{transform:translateY(2px);box-shadow:0 2px 0 #8f1d22}
+</style>
+<section class="card" id="setup">
+  <h2>Antes de arrancar</h2>
+  <ul>
+    <li>Cada participante tiene su propio rosco, con preguntas distintas, y su propio reloj.</li>
+    <li>Si acierta, sigue jugando. Si falla o dice «pasapalabra», el reloj se frena y le toca al siguiente.</li>
+    <li>Gana quien tenga más aciertos. Si hay empate, gana quien tenga menos fallos y después quien tenga más tiempo guardado.</li>
+  </ul>
+  <p><strong>Tiempo por participante</strong></p>
+  <div class="row" id="timeopts">
+    <button class="opt" data-s="120" aria-pressed="false">2 min</button>
+    <button class="opt" data-s="180" aria-pressed="true">3 min</button>
+    <button class="opt" data-s="240" aria-pressed="false">4 min</button>
+    <button class="opt" data-s="300" aria-pressed="false">5 min</button>
+  </div>
+  <div><button class="big" id="startgame">Empezar el juego</button></div>
+</section>
+
+<style>
+#game{display:flex;flex-direction:column;gap:14px;align-items:center}
+.rosco{position:relative;width:min(100%,540px);aspect-ratio:1;container-type:inline-size}
+.lt{position:absolute;width:9.2%;aspect-ratio:1;border-radius:50%;transform:translate(-50%,-50%);display:grid;place-items:center;
+  background:var(--blue);color:#fff;font-family:var(--display);font-size:4.8cqw;border:.5cqw solid rgba(255,255,255,.25)}
+.lt.ok{background:var(--ok);color:#06301c}
+.lt.bad{background:var(--red)}
+.lt.now{border-color:var(--gold);box-shadow:0 0 0 1cqw rgba(244,197,80,.35);transform:translate(-50%,-50%) scale(1.18);z-index:1}
+.center{position:absolute;inset:17%;border-radius:50%;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:1.2cqw;padding:5cqw}
+.center .who{font-weight:800;color:var(--gold);font-size:clamp(13px,3.4cqw,18px);text-transform:uppercase;letter-spacing:.08em}
+.center .kind{color:var(--muted);font-size:clamp(13px,3.4cqw,18px);font-weight:700}
+.center .letter{font-family:var(--display);font-size:13cqw;line-height:.95;color:var(--gold)}
+.center .clue{font-size:clamp(14px,4.1cqw,22px);font-weight:700;line-height:1.25;text-wrap:balance}
+.center .turn{font-family:var(--display);font-size:9cqw;line-height:1.05}
+.center .big{font-size:clamp(16px,4.6cqw,22px);padding:10px 18px}
+.answer{min-height:44px;width:100%;display:flex;align-items:center;justify-content:center;gap:10px;flex-wrap:wrap;text-align:center}
+.answer .val{font-family:var(--display);font-size:24px;color:var(--gold)}
+.ghost{background:transparent;border:2px solid var(--line);border-radius:999px;padding:8px 16px;font-weight:700}
+.actions{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;width:100%}
+.act{border-radius:14px;padding:16px 6px;font-family:var(--display);font-size:clamp(16px,4.4vw,22px);letter-spacing:.3px}
+.act.ok{background:var(--ok);color:#06301c;box-shadow:0 4px 0 #1f7a4d}
+.act.pasa{background:var(--gold);color:#2a2104;box-shadow:0 4px 0 #a98320}
+.act.bad{background:var(--red);box-shadow:0 4px 0 #8f1d22}
+.act:active:not(:disabled){transform:translateY(2px)}
+.last{color:var(--muted);font-size:15px;min-height:22px;text-align:center}
+.last b{color:var(--cream)}
+</style>
+<section id="game" hidden>
+  <div class="rosco" id="rosco"><div class="center" id="center"></div></div>
+  <div class="actions">
+    <button class="act ok" id="b-ok">Acierto</button>
+    <button class="act pasa" id="b-pasa">Pasapalabra</button>
+    <button class="act bad" id="b-bad">Fallo</button>
+  </div>
+  <div class="last" id="last"></div>
+  <div class="row" style="justify-content:center">
+    <button class="ghost" id="b-pause">Pausar reloj</button>
+    <button class="ghost" id="b-snd">Sonido: sí</button>
+    <button class="ghost" id="b-undo">Deshacer última</button>
+    <button class="ghost" id="b-new">Juego nuevo</button>
+  </div>
+</section>
+
+<style>
+.winner{font-family:var(--display);font-size:clamp(34px,9vw,56px);color:var(--gold);line-height:1}
+.rank{list-style:none;padding:0!important;gap:8px!important;max-width:none!important}
+.rank li{display:grid;grid-template-columns:32px 1fr auto;gap:10px;align-items:center;background:var(--pine);border-radius:12px;padding:10px 14px;font-variant-numeric:tabular-nums}
+.rank li:first-child{border:2px solid var(--gold)}
+.rank .pos{font-family:var(--display);font-size:22px;color:var(--gold)}
+.rank .nm{font-weight:800;font-size:18px}
+.rank .dt{color:var(--muted);font-size:14px;text-align:right}
+.rank .dt b{color:var(--ok)}
+</style>
+<section class="card" id="end" hidden>
+  <div class="sub">Se lleva el premio</div>
+  <div class="winner" id="winner"></div>
+  <ul class="rank" id="rank"></ul>
+  <div><button class="big" id="again">Jugar otra vez</button></div>
+</section>
+
+</div>
+<script>
+const L="ABCDEFGHIJKLMNÑOPQRSTUVWXYZ".split("");
+const NAMES=["Ani","Magu","Ro","Tati","Abu"];
+// Por letra: 5 preguntas [pista, respuesta, contiene?]. Cada participante recibe una distinta.
+const Q={
+A:[["Insecto que fabrica miel y pica si lo molestás","Abeja"],["Lo que llenamos de bolitas y luces en diciembre","Árbol"],["Vuela, tiene alas y te lleva de vacaciones","Avión"],["Lo que tomás cuando tenés sed y no tiene gusto a nada","Agua"],["Carne a la parrilla de los domingos argentinos","Asado"]],
+B:[["Nombre del gato esfinge de la familia","Beerus"],["Lo que se da con los labios a quien querés","Beso"],["Tiene dos ruedas, pedales y timbre","Bicicleta"],["Persona muy chiquita que usa pañales","Bebé"],["El plato estrella de la Abu","Buñuelitos"]],
+C:[["Donde dormís todas las noches","Cama"],["Apodo de Ro","Cori o Cora"],["Lo que usás para tomar la sopa","Cuchara"],["Bebida oscura que te despierta a la mañana","Café"],["Lugar de la casa donde aparece la comida","Cocina"]],
+D:[["Lo que te lavás con cepillo y pasta","Dientes"],["Día de la semana ideal para dormir la siesta","Domingo"],["Año en el que Piti se incorporó a la familia","Dos mil catorce (2014)"],["Cubito con puntitos que se tira en los juegos de mesa","Dado"],["Donde te bañás parado y cantás","Ducha"]],
+E:[["Animal enorme con trompa","Elefante"],["Brilla en el cielo y va en la punta del arbolito","Estrella"],["Lo que Tato siempre le pide a la Abu","Escarbadientes"],["Continente de origen del apellido Gaude","Europa"],["Comida argentina que se cierra con repulgue","Empanada"]],
+F:[["Lo que se regala en un ramo","Flores"],["Deporte donde 22 corren atrás de una pelota","Fútbol"],["Lo que sacás con el celular para tener un recuerdo","Foto"],["Postre que tiembla y va con dulce de leche","Flan"],["Lo que hay que prender para hacer el asado","Fuego"]],
+G:[["Animal que dice miau y hace lo que quiere","Gato"],["Instrumento de seis cuerdas de los fogones","Guitarra"],["Lo que te ponés en las manos cuando hace frío","Guantes"],["Se infla en los cumpleaños y a veces explota","Globo"],["Lo que se grita cuando la pelota entra al arco","Gol"]],
+H:[["Postre frío que viene en cucurucho","Helado"],["Lo que pone la gallina","Huevo"],["Bichito trabajador que te arruina el picnic","Hormiga"],["Lo que sentís cuando hace rato que no comés","Hambre"],["Lugar a donde vas si te quebrás una pierna","Hospital"]],
+I:[["Pedazo de tierra rodeado de agua por todos lados","Isla"],["Estación del año en la que te morís de frío","Invierno"],["Se pega solito en la puerta de la heladera","Imán"],["Edificio donde se celebra la misa","Iglesia"],["Reptil verde que parece un dragón chiquito","Iguana"]],
+J:[["Animal con el cuello más largo del mundo","Jirafa"],["Hace espuma y sirve para lavarte las manos","Jabón"],["El compañero inseparable del queso en el tostado","Jamón"],["Día de la semana que viene antes del viernes","Jueves"],["Lo que sale cuando exprimís una naranja","Jugo"]],
+K:[["Fruta peluda por fuera y verde por dentro","Kiwi"],["Animalito australiano que vive abrazado a un árbol","Koala"],["Mil gramos de cualquier cosa","Kilo"],["Salsa roja que va con las papas fritas","Kétchup"],["Local de la esquina donde comprás golosinas","Kiosco"]],
+L:[["Sale de noche y a veces está llena","Luna"],["Bebida blanca que da la vaca","Leche"],["El rey de la selva","León"],["Sirve para escribir y a veces trae goma","Lápiz"],["Fruta amarilla que te hace poner cara fea","Limón"]],
+M:[["La que siempre sabe dónde están tus cosas","Mamá"],["Plato casero amado por los nietos de la Abu","Mayonesa casera"],["Fruta roja o verde que cruje al morderla","Manzana"],["Año en el que nació Ani","Mil novecientos setenta (1970)"],["Mueble donde ponemos la cena de Nochebuena","Mesa"]],
+N:[["Fiesta que festejamos el 25 de diciembre","Navidad"],["Parte de la cara con la que olés","Nariz"],["Es una fruta y también un color","Naranja"],["Es blanca, fría y cae del cielo en la montaña","Nieve"],["Algodón que flota en el cielo y a veces trae lluvia","Nube"]],
+"Ñ":[["Pasta de papa que se come los 29","Ñoquis"],["Estación en la que se caen las hojas","Otoño",1],["Lugar de la casa donde está el inodoro","Baño",1],["Bicho de ocho patas que teje su tela","Araña",1],["Lo que te agarra después de comer mucho en Navidad","Sueño",1]],
+O:[["Parte del cuerpo con la que escuchás","Oreja"],["Animal que da lana y hace beee","Oveja"],["Con lo que ves, tenés dos","Ojos"],["Animal grande y peludo que ama la miel","Oso"],["Número que viene después del siete","Ocho"]],
+P:[["El mejor amigo del hombre","Perro"],["Redonda, con muzzarella, se pide los viernes","Pizza"],["El que hace los chistes más malos de la familia","Papá"],["Lo que se patea en un partido de fútbol","Pelota"],["Clásico navideño con frutas que algunos sacan una por una","Pan dulce"]],
+Q:[["A los ratones les encanta y va con dulce","Queso"],["Número de la fiesta más esperada de una adolescente","Quince"],["Casa con pileta y parrilla para el fin de semana","Quinta"],["Lugar con hamacas y toboganes","Parque",1],["Bicho que zumba en tu oreja cuando querés dormir","Mosquito",1]],
+R:[["Animalito al que le encanta el queso","Ratón"],["Lo que nos deja Papá Noel debajo del arbolito","Regalo"],["Lo que mirás para saber la hora","Reloj"],["Flor linda pero con espinas","Rosa"],["Lo que te sale cuando te cuentan un buen chiste","Risa"]],
+S:[["Ciudad donde a Tato le vino volando un suéter","San Clemente"],["Mueble con cuatro patas para sentarse","Silla"],["Lo que le falta a la comida cuando está sosa","Sal"],["Animal verde que salta y croa","Sapo"],["Día de la semana que viene después del viernes","Sábado"]],
+T:[["Lleva velitas en los cumpleaños","Torta"],["Aparato donde mirás películas y novelas","Televisor"],["Cubierto con pinches","Tenedor"],["Animal lento que lleva su casa a cuestas","Tortuga"],["Dulce navideño que pone a prueba los dientes","Turrón"]],
+U:[["Se comen doce a la medianoche de Año Nuevo","Uvas"],["El primer número cuando empezás a contar","Uno"],["Lo que te cortás en la punta de los dedos","Uñas"],["Caballo mágico con un cuerno en la frente","Unicornio"],["Ropa igual para todos que se usa en el colegio","Uniforme"]],
+V:[["Animal que da leche y hace muuu","Vaca"],["Por donde mirás la calle desde adentro de casa","Ventana"],["Bebida de uva que puede ser tinto o blanco","Vino"],["Estación del calor, la pileta y las ojotas","Verano"],["Lo que se sopla arriba de la torta","Vela"]],
+W:[["Todos preguntan la clave apenas llegan a una casa","Wifi"],["Aplicación verde donde la familia manda audios eternos","WhatsApp"],["Bebida fuerte de Escocia que se toma con hielo","Whisky"],["Los de miga no pueden faltar en las fiestas","Sándwich",1],["Espectáculo arriba de un escenario, en inglés","Show",1]],
+X:[["Instrumento de tablitas de colores que se golpean","Xilofón"],["Auto con chofer que frenás levantando la mano","Taxi",1],["Prueba del colegio que pone nervioso a cualquiera","Examen",1],["Instrumento dorado de viento que suena en el jazz","Saxo",1],["País de los tacos y los mariachis","México",1]],
+Y:[["La parte amarilla del huevo","Yema"],["Juguete que sube y baja por un hilo","Yoyó"],["Se come con cuchara y viene de frutilla o vainilla","Yogur"],["Lo que te ponen en el brazo cuando te quebrás","Yeso"],["Lo que se le pone al mate antes del agua","Yerba"]],
+Z:[["Lo que te ponés en los pies para salir","Zapatos"],["Verdura naranja que aman los conejos","Zanahoria"],["Lugar donde se va a ver animales","Zoológico"],["Animal astuto de cola peluda","Zorro"],["Verdura grande y naranja con la que se hace puré","Zapallo"]]
+};
+const KEY="pasapalabra-navidad-v1";
+const $=id=>document.getElementById(id);
+let state, undo=null, reveal=false, confirmNew=false, lastTick=Date.now(), lastSave=0;
+
+let AC=null,muted=false,lastSec=-1,tk=false;
+function ac(){try{AC=AC||new (window.AudioContext||window.webkitAudioContext)();if(AC.state==="suspended")AC.resume()}catch(e){}return AC}
+function tone(f,t0,d,type,vol,f2){const a=AC;if(!a||muted)return;const o=a.createOscillator(),g=a.createGain(),t=a.currentTime+t0;o.type=type||"sine";o.frequency.setValueAtTime(f,t);if(f2)o.frequency.exponentialRampToValueAtTime(f2,t+d);g.gain.setValueAtTime(0.0001,t);g.gain.exponentialRampToValueAtTime(vol||.2,t+.01);g.gain.exponentialRampToValueAtTime(0.0001,t+d);o.connect(g).connect(a.destination);o.start(t);o.stop(t+d+.05)}
+const SFX={
+  ok(){[1047,1319,1568].forEach((f,i)=>tone(f,i*.08,.1,"square",.22));tone(2093,.24,.55,"square",.24);tone(2637,.3,.7,"triangle",.22);tone(3136,.38,.7,"sine",.14);tone(523,.24,.5,"sawtooth",.12)},
+  bad(){tone(140,0,.95,"sawtooth",.36,60);tone(148,0,.95,"square",.2,63);tone(70,0,.95,"sawtooth",.25,40)},
+  pasa(){tone(900,0,.3,"square",.16,200);tone(450,.05,.3,"sine",.22,120)},
+  go(){[523,659,784,1047,1319,1568].forEach((f,i)=>tone(f,i*.07,.16,"square",.2));tone(2093,.42,.4,"square",.22)},
+  tick(){},
+  hurry(){tone(1400,0,.08,"square",.16);tone(1400,.25,.08,"square",.16);tone(70,0,.3,"sine",.3)},
+  time(){tone(420,0,1,"sawtooth",.24,70)},
+  win(){[523,659,784,1047,784,1047,1319].forEach((f,i)=>tone(f,i*.14,.3,"triangle",.26));[262,330,392,523].forEach(f=>tone(f,1,1.6,"sawtooth",.07));[1047,1319,1568,2093].forEach((f,i)=>tone(f,1.1+i*.12,.5,"sine",.14))}
+};
+function sfx(n){ac();try{SFX[n]()}catch(e){}}
+function confetti(){
+  if(matchMedia("(prefers-reduced-motion:reduce)").matches)return;
+  const c=document.createElement("canvas");c.style.cssText="position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:9";document.body.appendChild(c);
+  const W=c.width=innerWidth,H=c.height=innerHeight,x=c.getContext("2d"),col=["#d8343a","#f4c550","#35b877","#f7f0e1","#255a8c"];
+  const P=Array.from({length:170},()=>({x:Math.random()*W,y:-Math.random()*H,v:2+Math.random()*4,s:5+Math.random()*7,r:Math.random()*6,c:col[Math.random()*5|0]}));
+  const t0=Date.now();
+  (function f(){x.clearRect(0,0,W,H);P.forEach(p=>{p.y+=p.v;p.x+=Math.sin((p.y+p.r*40)/30);x.fillStyle=p.c;x.fillRect(p.x,p.y,p.s,p.s*.6)});if(Date.now()-t0<7000)requestAnimationFrame(f);else c.remove()})();
+}
+function burst(){
+  if(matchMedia("(prefers-reduced-motion:reduce)").matches)return;
+  const c=document.createElement("canvas");c.style.cssText="position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:9";document.body.appendChild(c);
+  const W=c.width=innerWidth,H=c.height=innerHeight,x=c.getContext("2d"),col=["#d8343a","#f4c550","#35b877","#f7f0e1","#4aa3e8","#ff7ad9"];
+  const P=Array.from({length:130},()=>{const a=Math.random()*Math.PI*2,s=5+Math.random()*13;return{x:W/2,y:H*.42,vx:Math.cos(a)*s,vy:Math.sin(a)*s-5,s:6+Math.random()*8,c:col[Math.random()*6|0]}});
+  const t0=Date.now();
+  (function f(){x.clearRect(0,0,W,H);P.forEach(p=>{p.vy+=.4;p.x+=p.vx;p.y+=p.vy;p.vx*=.985;x.fillStyle=p.c;x.fillRect(p.x,p.y,p.s,p.s*.6)});if(Date.now()-t0<1900)requestAnimationFrame(f);else c.remove()})();
+}
+function flash(color){
+  if(matchMedia("(prefers-reduced-motion:reduce)").matches)return;
+  const d=document.createElement("div");d.style.cssText="position:fixed;inset:0;pointer-events:none;z-index:8;background:"+color;document.body.appendChild(d);
+  try{d.animate([{opacity:.55},{opacity:0}],{duration:650}).onfinish=()=>d.remove()}catch(e){d.remove()}
+}
+function fx(kind){if(kind==="ok"){burst();flash("#35b877")}else if(kind==="bad")flash("#d8343a");else flash("#f4c550")}
+// Música de fondo: Jingle Bells (dominio público) en versión chiptune, suena mientras corre el reloj.
+const EV=Array.from({length:128},()=>[]);
+(function(){
+  const NF={C:523.25,D:587.33,E:659.25,F:698.46,G:783.99},BR={C:130.81,F:174.61,D:146.83,G:196};
+  const A=["E",2,"E",2,"E",4,"E",2,"E",2,"E",4,"E",2,"G",2,"C",3,"D",1,"E",8,"F",2,"F",2,"F",3,"F",1,"F",2,"E",2,"E",2,"E",1,"E",1];
+  const M=[...A,"E",2,"D",2,"D",2,"E",2,"D",4,"G",4,...A,"G",2,"G",2,"F",2,"D",2,"C",8];
+  let t=0;for(let i=0;i<M.length;i+=2){EV[t].push([NF[M[i]],M[i+1]*.85,"square",.07]);EV[t].push([NF[M[i]]*2,M[i+1]*.5,"triangle",.04]);t+=M[i+1]}
+  "CCCCFCDGCCCCFCGC".split("").forEach((r,b)=>{EV[b*8].push([BR[r],3,"triangle",.2]);EV[b*8+4].push([BR[r]*1.5,3,"triangle",.15]);for(let k=0;k<8;k+=2)EV[b*8+k].push([5200,.3,"square",.014])});
+})();
+let mT=0,mI=0;
+function musicTick(){
+  if(!AC||muted||!state||state.phase!=="play"||!state.running){mT=0;return}
+  const e=state.players[state.cur].time<=10?.125:.17;
+  if(mT<AC.currentTime)mT=AC.currentTime+.05;
+  while(mT<AC.currentTime+.35){EV[mI%128].forEach(n=>tone(n[0],mT-AC.currentTime,n[1]*e,n[2],n[3]));mT+=e;mI++}
+}
+function celebrate(){sfx("win");confetti();[0,500,1000,1800,2600,3400].forEach(t=>setTimeout(burst,t));setTimeout(()=>sfx("win"),2400)}
+function fresh(secs){
+  secs=secs||180;
+  return {phase:"setup",secs,cur:0,running:false,offset:Math.floor(Math.random()*5),last:null,
+    players:NAMES.map(n=>({name:n,time:secs,st:Array(27).fill(0),pos:0,done:false}))};
+}
+function persist(){try{localStorage.setItem(KEY,JSON.stringify(state))}catch(e){}}
+function fmt(t){const s=Math.max(0,Math.ceil(t));return Math.floor(s/60)+":"+String(s%60).padStart(2,"0")}
+function count(p,v){return p.st.filter(x=>x===v).length}
+function question(pi,li){return Q[L[li]][(pi+state.offset)%5]}
+function nextPending(p,from){for(let k=1;k<=27;k++){const i=(from+k)%27;if(p.st[i]===0)return i}return -1}
+function passTurn(){
+  const s=state.cur;
+  for(let k=1;k<=5;k++){const j=(s+k)%5;if(!state.players[j].done){if(j!==s)state.running=false;state.cur=j;return}}
+  state.phase="end";state.running=false;
+}
+function act(kind){
+  if(state.phase!=="play"||!state.running)return;
+  undo=JSON.stringify(state);
+  const p=state.players[state.cur],i=p.pos,q=question(state.cur,i);
+  if(kind==="ok")p.st[i]=1; if(kind==="bad")p.st[i]=2;
+  state.last={name:p.name,letter:L[i],answer:q[1],kind};
+  const n=nextPending(p,i);
+  if(n<0)p.done=true;else p.pos=n;
+  if(kind!=="ok"||p.done)passTurn();
+  sfx(kind);fx(kind);if(state.phase==="end")setTimeout(celebrate,800);
+  reveal=false;persist();render();
+}
+function tick(){
+  const now=Date.now(),dt=(now-lastTick)/1000;lastTick=now;
+  if(!state||state.phase!=="play"||!state.running)return;
+  const p=state.players[state.cur];
+  p.time-=dt;
+  if(p.time<=0){
+    p.time=0;p.done=true;
+    state.last={name:p.name,kind:"time"};
+    passTurn();sfx("time");if(state.phase==="end")setTimeout(celebrate,1100);reveal=false;persist();render();return;
+  }
+  const sec=Math.ceil(p.time);if(sec!==lastSec){lastSec=sec;sfx(sec<=10?"hurry":"tick")}
+  const el=document.querySelector(".chip.cur .t");if(el)el.textContent=fmt(p.time);
+  if(now-lastSave>2000){lastSave=now;persist()}
+}
+function ranking(){
+  return state.players.map(p=>({p,ok:count(p,1),bad:count(p,2)}))
+    .sort((a,b)=>b.ok-a.ok||a.bad-b.bad||b.p.time-a.p.time);
+}
+function esc(s){return String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]))}
+
+function render(){
+  const playing=state.phase==="play";
+  $("players").innerHTML=state.players.map((p,j)=>
+    `<div class="chip${playing&&j===state.cur?" cur":""}${p.done?" done":""}">
+      <div class="n">${esc(p.name)}</div><div class="t">${fmt(p.time)}</div>
+      <div class="s"><b>${count(p,1)} ✓</b> · <i>${count(p,2)} ✗</i></div></div>`).join("");
+  $("setup").hidden=state.phase!=="setup";
+  $("game").hidden=!playing;
+  $("end").hidden=state.phase!=="end";
+
+  if(state.phase==="setup"){
+    document.querySelectorAll("#timeopts .opt").forEach(b=>b.setAttribute("aria-pressed",String(+b.dataset.s===state.secs)));
+  }
+  if(playing){
+    const p=state.players[state.cur],q=question(state.cur,p.pos);
+    document.querySelectorAll(".lt").forEach((el,i)=>{
+      el.className="lt"+(p.st[i]===1?" ok":p.st[i]===2?" bad":"")+(i===p.pos?" now":"");
+    });
+    $("center").innerHTML=state.running
+      ?`<div class="who">${esc(p.name)}</div><div class="kind">${q[2]?"Contiene la":"Empieza con"}</div>
+        <div class="letter">${L[p.pos]}</div><div class="clue">${esc(q[0])}</div>`
+      :`<div class="kind">Le toca a</div><div class="turn">${esc(p.name)}</div>
+        <div class="kind">Le quedan ${fmt(p.time)}</div><button class="big" id="go">Arrancar reloj</button>`;
+    const go=$("go");if(go)go.onclick=()=>{state.running=true;lastTick=Date.now();sfx("go");render()};
+    ["b-ok","b-pasa","b-bad","b-pause"].forEach(id=>$(id).disabled=!state.running);
+    $("b-undo").disabled=!undo;
+    $("b-new").textContent=confirmNew?"¿Seguro? Tocá otra vez":"Juego nuevo";
+  }
+  const l=state.last;
+  $("last").innerHTML=!l?"":l.kind==="time"?`Se le acabó el tiempo a <b>${esc(l.name)}</b>`
+    :`${esc(l.name)}, letra ${l.letter}: <b>${l.kind==="ok"?"acierto":"fallo"}</b>`;
+  if(l&&l.kind==="pasa")$("last").innerHTML=`<b>${esc(l.name)}</b> pasó la letra ${l.letter}`;
+
+  if(state.phase==="end"){
+    const r=ranking(),a=r[0],b=r[1];
+    const tie=b&&a.ok===b.ok&&a.bad===b.bad&&Math.ceil(a.p.time)===Math.ceil(b.p.time);
+    $("winner").textContent=tie?"Empate: "+r.filter(x=>x.ok===a.ok&&x.bad===a.bad&&Math.ceil(x.p.time)===Math.ceil(a.p.time)).map(x=>x.p.name).join(" y "):a.p.name;
+    $("rank").innerHTML=r.map((x,i)=>`<li><span class="pos">${i+1}</span><span class="nm">${esc(x.p.name)}</span>
+      <span class="dt"><b>${x.ok} aciertos</b> · ${x.bad} fallos · ${fmt(x.p.time)} de sobra</span></li>`).join("");
+  }
+}
+
+function start(d){
+  let saved=d&&d.phase?d:null;
+  if(!saved){try{saved=JSON.parse(localStorage.getItem(KEY))}catch(e){}}
+  state=saved&&saved.players&&saved.players.length===5?saved:fresh();
+  state.running=false;
+  const rosco=$("rosco");
+  L.forEach((ch,i)=>{
+    const a=2*Math.PI*i/27,el=document.createElement("div");
+    el.className="lt";el.textContent=ch;
+    el.style.left=(50+45*Math.sin(a))+"%";el.style.top=(50-45*Math.cos(a))+"%";
+    rosco.appendChild(el);
+  });
+  $("timeopts").onclick=e=>{const b=e.target.closest(".opt");if(!b)return;state=fresh(+b.dataset.s);render()};
+  $("startgame").onclick=()=>{state.phase="play";undo=null;persist();render()};
+  $("b-ok").onclick=()=>act("ok");
+  $("b-snd").onclick=()=>{muted=!muted;$("b-snd").textContent="Sonido: "+(muted?"no":"sí")};
+  $("b-pasa").onclick=()=>act("pasa");
+  $("b-bad").onclick=()=>act("bad");
+  $("b-pause").onclick=()=>{state.running=false;persist();render()};
+  $("b-undo").onclick=()=>{if(!undo)return;state=JSON.parse(undo);state.running=false;undo=null;reveal=false;persist();render()};
+  $("b-new").onclick=()=>{
+    if(!confirmNew){confirmNew=true;render();setTimeout(()=>{confirmNew=false;if(state.phase==="play")render()},3000);return}
+    confirmNew=false;state=fresh(state.secs);undo=null;persist();render();
+  };
+  $("again").onclick=()=>{state=fresh(state.secs);undo=null;persist();render()};
+  window.claude?.hot?.snapshot(()=>state);
+  render();
+  setInterval(tick,200);setInterval(musicTick,100);
+}
+window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??{});
+</script>
+</body>
+</html>
